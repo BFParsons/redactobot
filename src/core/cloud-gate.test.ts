@@ -171,7 +171,7 @@ describe('cloud responses are evidence, never replacement prose', () => {
     {complete: true, findings: [{text: 'metformin', category: 'unknown'}]},
     {
       complete: true,
-      findings: [{text: '[PERSON_TEST_1]', category: 'identifying'}],
+      findings: [{text: '[PERSON_TEST_9]', category: 'identifying'}],
     },
   ])('holds invalid or invented responses', value => {
     expect(() => applyCloudCleanup(approved(), value)).toThrow();
@@ -217,11 +217,27 @@ describe('cloud excerpts that span a placeholder', () => {
     expect(result.report.cleaned).toContain('[PERSON_TEST_1]');
     expect(result.report.cleaned).not.toContain('diabetes');
   });
-  it('still rejects an excerpt that is only a placeholder', () => {
+  it('ignores an excerpt that is only a placeholder already in the text', () => {
+    // Seen live: the model flagged "[SENSITIVE_DETAIL_X_1]" on its own, and
+    // the whole answer was discarded with "invalid detail".
+    const input = approved();
+    const result = applyCloudCleanup(input, {
+      complete: true,
+      findings: [
+        {text: '[PERSON_TEST_1]', category: 'health'},
+        {text: ' [PERSON_TEST_1] ', category: 'sensitive'},
+        {text: 'metformin', category: 'health'},
+      ],
+    });
+    expect(result.report.cleaned).toContain('[PERSON_TEST_1]');
+    expect(result.report.cleaned).not.toContain('metformin');
+    expect(result.report.cleaned).not.toContain('[HEALTH_TEST_CLOUD_1]]');
+  });
+  it('still rejects an excerpt that is only an invented placeholder', () => {
     expect(() =>
       applyCloudCleanup(approved(), {
         complete: true,
-        findings: [{text: '[PERSON_TEST_1]', category: 'health'}],
+        findings: [{text: '[PERSON_TEST_9]', category: 'health'}],
       }),
     ).toThrow();
   });

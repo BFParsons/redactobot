@@ -258,6 +258,18 @@ export function applyCloudCleanup(
   };
   for (const d of grant.known) add(d.text, d.kind);
   for (const row of data.findings) {
+    // The model sometimes flags a placeholder on its own despite being told
+    // not to. If that placeholder is in the approved text it is already
+    // redacted, so there is nothing to remove: skip it rather than discard the
+    // whole answer. A placeholder the model invented is still rejected below.
+    if (
+      row &&
+      typeof row.text === 'string' &&
+      /^\[[A-Z][A-Z0-9_]*\]$/.test(row.text.trim()) &&
+      input.text.includes(row.text.trim())
+    ) {
+      continue;
+    }
     if (
       !row ||
       typeof row.text !== 'string' ||
